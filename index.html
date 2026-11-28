@@ -363,6 +363,7 @@
       var lines = [
         'LOG="' + dq(logVal) + '"',
         'for i in $(seq 1 720); do grep -aq "__NQ_FINISHED__" "$LOG" 2>/dev/null && break; sleep 30; done',
+        'for i in $(seq 1 12); do sed -r \'s/\\x1B\\[[0-9;]*[mK]//g\' "$LOG" 2>/dev/null | grep -aqF "nodequality.com/r/" && break; sleep 5; done',
         'IP=$(curl -sS --max-time 6 https://api.ipify.org 2>/dev/null || curl -sS --max-time 6 https://ifconfig.me 2>/dev/null || echo 未知)',
         'RESULT=$(sed -r \'s/\\x1B\\[[0-9;]*[mK]//g\' "$LOG" 2>/dev/null | grep -aF "nodequality.com/r/" | tail -n 1)',
         'if [ -n "$RESULT" ]; then printf -v MSG "测评机器 IP：%s\\n%s" "$IP" "$RESULT"; else printf -v MSG "测评机器 IP：%s\\n未找到结果链接，请查看日志 %s" "$IP" "$LOG"; fi',
@@ -401,8 +402,11 @@
         var tgToken = tgTokenInput.value.trim();
         var tgChat = tgChatInput.value.trim();
         if (tgToken && tgChat) {
-          cmd = buildWatcher(log) + '\n' + wrapped;
-          note = modeNote + '，SSH 断开也不中断；结束后把"结果链接 + 机器公网 IP"推送到 Telegram。Token 与用户 ID 为明文，请勿外传生成的命令。';
+          // 先同步清空旧日志，再启动后台 watcher：否则 watcher 一启动就命中上次残留的
+          // __NQ_FINISHED__ 和旧结果链接，测评还没跑就把旧结果发出去了。
+          var clearLog = ': > "' + dq(logVal) + '"; ';
+          cmd = clearLog + buildWatcher(log) + '\n' + wrapped;
+          note = modeNote + '，SSH 断开也不中断；启动前会清空旧日志，等本次测评真正结束、结果链接写入后才推送"结果链接 + 机器公网 IP"到 Telegram。Token 与用户 ID 为明文，请勿外传生成的命令。';
         } else if (tgToken || tgChat) {
           cmd = wrapped;
           note = 'Token 与用户 ID 必须同时填写才启用 Telegram 通知（当前未启用）。';
