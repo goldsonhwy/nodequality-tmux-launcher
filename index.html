@@ -155,9 +155,8 @@
     <h2><span class="num">1</span>选择操作</h2>
     <div class="tabs" id="tabs">
       <div class="tab active" data-mode="start">启动测评</div>
-      <div class="tab" data-mode="attach">查看进度</div>
-      <div class="tab" data-mode="status">运行状态</div>
-      <div class="tab" data-mode="stop">停止测评</div>
+      <div class="tab" data-mode="watch">实时查看日志</div>
+      <div class="tab" data-mode="result">提取结果链接</div>
     </div>
   </div>
 
@@ -167,35 +166,35 @@
     <div class="row">
       <div class="row-info"><div class="name">硬件质量</div><div class="desc">HardwareQuality</div></div>
       <div class="opts" data-group="hq">
-        <div class="opt"><input type="radio" name="hq" id="hq-v" value="-v"><label for="hq-v">深度测试 -v</label></div>
-        <div class="opt"><input type="radio" name="hq" id="hq-f" value="-f"><label for="hq-f">快速测试 -f</label></div>
-        <div class="opt"><input type="radio" name="hq" id="hq-y" value="-y"><label for="hq-y">普通测试 -y</label></div>
-        <div class="opt"><input type="radio" name="hq" id="hq-n" value="-n"><label for="hq-n">不测试 -n</label></div>
+        <div class="opt"><input type="radio" name="hq" id="hq-v" value="v"><label for="hq-v">深度测试 v</label></div>
+        <div class="opt"><input type="radio" name="hq" id="hq-f" value="f"><label for="hq-f">快速测试 f</label></div>
+        <div class="opt"><input type="radio" name="hq" id="hq-y" value="y"><label for="hq-y">普通测试 y</label></div>
+        <div class="opt"><input type="radio" name="hq" id="hq-n" value="n"><label for="hq-n">不测试 n</label></div>
       </div>
     </div>
 
     <div class="row">
       <div class="row-info"><div class="name">IP 质量</div><div class="desc">IPQuality</div></div>
       <div class="opts" data-group="iq">
-        <div class="opt"><input type="radio" name="iq" id="iq-y" value="-y"><label for="iq-y">测试 -y</label></div>
-        <div class="opt"><input type="radio" name="iq" id="iq-n" value="-n"><label for="iq-n">不测试 -n</label></div>
+        <div class="opt"><input type="radio" name="iq" id="iq-y" value="y"><label for="iq-y">测试 y</label></div>
+        <div class="opt"><input type="radio" name="iq" id="iq-n" value="n"><label for="iq-n">不测试 n</label></div>
       </div>
     </div>
 
     <div class="row">
       <div class="row-info"><div class="name">网络质量</div><div class="desc">NetQuality</div></div>
       <div class="opts" data-group="nq">
-        <div class="opt"><input type="radio" name="nq" id="nq-y" value="-y"><label for="nq-y">测试 -y</label></div>
-        <div class="opt"><input type="radio" name="nq" id="nq-l" value="-l"><label for="nq-l">低流量 -l</label></div>
-        <div class="opt"><input type="radio" name="nq" id="nq-n" value="-n"><label for="nq-n">不测试 -n</label></div>
+        <div class="opt"><input type="radio" name="nq" id="nq-y" value="y"><label for="nq-y">测试 y</label></div>
+        <div class="opt"><input type="radio" name="nq" id="nq-l" value="l"><label for="nq-l">低流量 l</label></div>
+        <div class="opt"><input type="radio" name="nq" id="nq-n" value="n"><label for="nq-n">不测试 n</label></div>
       </div>
     </div>
 
     <div class="row">
       <div class="row-info"><div class="name">回程路由追踪</div><div class="desc">Backtrace</div></div>
       <div class="opts" data-group="bt">
-        <div class="opt"><input type="radio" name="bt" id="bt-y" value="-y"><label for="bt-y">测试 -y</label></div>
-        <div class="opt"><input type="radio" name="bt" id="bt-n" value="-n"><label for="bt-n">不测试 -n</label></div>
+        <div class="opt"><input type="radio" name="bt" id="bt-y" value="y"><label for="bt-y">测试 y</label></div>
+        <div class="opt"><input type="radio" name="bt" id="bt-n" value="n"><label for="bt-n">不测试 n</label></div>
       </div>
     </div>
   </div>
@@ -203,19 +202,15 @@
   <div class="card">
     <h2><span class="num">3</span>高级选项（可选）</h2>
     <details>
-      <summary>自定义会话名称、测评脚本地址与日志路径</summary>
+      <summary>自定义测评脚本地址与日志路径</summary>
       <div class="fields">
         <div class="field">
-          <label for="session">tmux 会话名称（默认 nodequality，多开测评时改这里）</label>
-          <input type="text" id="session" placeholder="nodequality" autocomplete="off">
+          <label for="baseUrl">测评脚本地址（通常不用改）</label>
+          <input type="text" id="baseUrl" value="https://run.NodeQuality.com" spellcheck="false">
         </div>
         <div class="field">
-          <label for="baseUrl">一键启动脚本地址（通常不用改）</label>
-          <input type="text" id="baseUrl" value="https://raw.githubusercontent.com/goldsonhwy/nodequality-tmux-launcher/main/nodequality-tmux.sh" spellcheck="false">
-        </div>
-        <div class="field">
-          <label for="logFile">日志路径（留空则使用默认）</label>
-          <input type="text" id="logFile" placeholder="~/nodequality-nodequality.log" spellcheck="false">
+          <label for="logFile">日志路径（留空则使用默认，用于 Telegram 通知提取结果）</label>
+          <input type="text" id="logFile" placeholder="~/nodequality.log" spellcheck="false">
         </div>
       </div>
     </details>
@@ -234,7 +229,7 @@
       <div class="tg-guide">私聊时填用户的数字 ID；需先给机器人发过一条消息，机器人才能推送给你。</div>
     </div>
     <div class="note warn" style="margin-top:12px">
-      仅在"启动测评"时生效：命令会在后台等待测评结束，自动把结果链接（如 nodequality.com/r/xxx）和测试机器的公网 IP 推送到 Telegram。Token 与用户 ID 必须同时填写才启用。
+      仅在"启动测评"时生效：命令会在前台实时显示测评过程，结束后自动把结果链接（如 nodequality.com/r/xxx）和测试机器的公网 IP 推送到 Telegram。Token 与用户 ID 必须同时填写才启用。
     </div>
   </div>
 
@@ -250,15 +245,15 @@
   <div class="card">
     <h2>使用说明</h2>
     <div class="note">
-      在 Debian / Ubuntu 服务器上粘贴运行即可，脚本会自动安装 curl 和 tmux。测评在后台 tmux 会话中运行，断开 SSH 也不会中断。重新连接后输入 <code>look</code> 查看进度；在 tmux 中按 <code>Ctrl-b</code> 再按 <code>d</code> 可退出查看但不停止测评。
+      在 Debian / Ubuntu 服务器上粘贴运行即可。生成的命令会直接运行 NodeQuality 官方交互脚本，并自动填入上面勾选的答案，<strong>测评过程会实时显示在屏幕上</strong>；输出同时写入日志供通知使用。测评时间较长，建议放在 <code>tmux</code> / <code>screen</code> 里运行以避免 SSH 断开中断。
     </div>
     <table>
-      <thead><tr><th>参数</th><th>含义</th><th>可选值</th></tr></thead>
+      <thead><tr><th>测试项</th><th>含义</th><th>可选值</th></tr></thead>
       <tbody>
-        <tr><td>第 1 个</td><td>硬件质量测试</td><td>-v 深度 / -f 快速 / -y 普通 / -n 不测</td></tr>
-        <tr><td>第 2 个</td><td>IP 质量测试</td><td>-y 测试 / -n 不测</td></tr>
-        <tr><td>第 3 个</td><td>网络质量测试</td><td>-y 测试 / -l 低流量 / -n 不测</td></tr>
-        <tr><td>第 4 个</td><td>回程路由追踪</td><td>-y 测试 / -n 不测</td></tr>
+        <tr><td>第 1 项</td><td>硬件质量测试</td><td>v 深度 / f 快速 / y 普通 / n 不测</td></tr>
+        <tr><td>第 2 项</td><td>IP 质量测试</td><td>y 测试 / n 不测</td></tr>
+        <tr><td>第 3 项</td><td>网络质量测试</td><td>y 测试 / l 低流量 / n 不测</td></tr>
+        <tr><td>第 4 项</td><td>回程路由追踪</td><td>y 测试 / n 不测</td></tr>
       </tbody>
     </table>
     <div class="note" style="margin-top:14px">
@@ -267,14 +262,14 @@
   </div>
 
   <footer>
-    NodeQuality 测评一键启动脚本 · 项目源码：<a href="https://github.com/goldsonhwy/nodequality-tmux-launcher" target="_blank" rel="noopener">github.com/goldsonhwy/nodequality-tmux-launcher</a>
+    NodeQuality 测评命令生成器 · 项目源码：<a href="https://github.com/goldsonhwy/nodequality-tmux-launcher" target="_blank" rel="noopener">github.com/goldsonhwy/nodequality-tmux-launcher</a>
   </footer>
 </div>
 
 <script>
   (function () {
-    var state = { mode: 'start', hq: '-v', iq: '-y', nq: '-y', bt: '-y' };
-    var DEFAULTS = { hq: '-v', iq: '-y', nq: '-y', bt: '-y' };
+    var state = { mode: 'start', hq: 'v', iq: 'y', nq: 'y', bt: 'y' };
+    var DEFAULTS = { hq: 'v', iq: 'y', nq: 'y', bt: 'y' };
 
     var cmdText = document.getElementById('cmdText');
     var hint = document.getElementById('hint');
@@ -288,32 +283,33 @@
     });
 
     var urlInput = document.getElementById('baseUrl');
-    var sessionInput = document.getElementById('session');
     var logInput = document.getElementById('logFile');
     var tgTokenInput = document.getElementById('tgToken');
     var tgChatInput = document.getElementById('tgChat');
     var tgCard = document.getElementById('tgCard');
 
+    function resolveLog(customLog) {
+      if (customLog) {
+        var l = customLog;
+        if (l.indexOf('~/') === 0) l = '$HOME/' + l.slice(2);
+        return l;
+      }
+      return '$HOME/nodequality.log';
+    }
+
     function q(s) { return s.replace(/'/g, "'\\''"); }
     function dq(s) { return s.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/`/g, '\\`'); }
     function sq(s) { return "'" + s.replace(/'/g, "'\\''") + "'"; }
 
-    function buildWatcher(session, customLog) {
-      var logVal;
-      if (customLog) {
-        var l = customLog;
-        if (l.indexOf('~/') === 0) l = '$HOME/' + l.slice(2);
-        logVal = l;
-      } else {
-        logVal = '$HOME/nodequality-' + (session || 'nodequality') + '.log';
-      }
+    function buildWatcher(customLog) {
+      var logVal = resolveLog(customLog);
       var token = dq(tgTokenInput.value.trim());
       var chat = dq(tgChatInput.value.trim());
       var api = 'https://api.telegram.org/bot' + token + '/sendMessage';
-      // 提取结果行：先去掉 ANSI 颜色码，再抓含 nodequality.com/r/ 的那一行（取最后一次出现）
+      // 等待命令自己写入的结束标记；再提取结果行（去 ANSI 码，抓 nodequality.com/r/ 那行）
       var lines = [
         'LOG="' + dq(logVal) + '"',
-        'for i in $(seq 1 720); do grep -q "测评结束" "$LOG" 2>/dev/null && break; sleep 30; done',
+        'for i in $(seq 1 720); do grep -q "__NQ_FINISHED__" "$LOG" 2>/dev/null && break; sleep 30; done',
         'IP=$(curl -sS --max-time 6 https://api.ipify.org 2>/dev/null || curl -sS --max-time 6 https://ifconfig.me 2>/dev/null || echo 未知)',
         'RESULT=$(sed -r \'s/\\x1B\\[[0-9;]*[mK]//g\' "$LOG" 2>/dev/null | grep -F "nodequality.com/r/" | tail -n 1)',
         'if [ -n "$RESULT" ]; then printf -v MSG "测评机器 IP：%s\\n%s" "$IP" "$RESULT"; else printf -v MSG "测评机器 IP：%s\\n未找到结果链接，请查看日志 %s" "$IP" "$LOG"; fi',
@@ -324,39 +320,35 @@
     }
 
     function build() {
-      var url = urlInput.value.trim() || 'https://raw.githubusercontent.com/goldsonhwy/nodequality-tmux-launcher/main/nodequality-tmux.sh';
-      var prefix = 'bash <(curl -fsSL ' + q(url) + ')';
-
-      var env = [];
-      var session = sessionInput.value.trim();
+      var url = urlInput.value.trim() || 'https://run.NodeQuality.com';
       var log = logInput.value.trim();
-      if (session) env.push('NODEQUALITY_TMUX_SESSION=' + q(session));
-      if (log) env.push('NODEQUALITY_LOG_FILE=' + q(log));
-      if (env.length) prefix = env.join(' ') + ' ' + prefix;
-
+      var logVal = resolveLog(log);
       var cmd, note;
+
       if (state.mode === 'start') {
-        var startCmd = prefix + ' ' + state.hq + ' ' + state.iq + ' ' + state.nq + ' ' + state.bt;
+        // 答案按脚本 read 的顺序逐行喂入：单字母 y/f/v/n/l，直接回车用默认值
+        var answers = state.hq + '\\n' + state.iq + '\\n' + state.nq + '\\n' + state.bt + '\\n';
+        var runBody = 'printf \'' + answers + '\' | bash <(curl -fsSL ' + q(url) + ')';
+        // 前台运行 + tee 实时落日志 + 末尾写结束标记，供机器人监视器识别
+        var wrapped = '{ ' + runBody + ' 2>&1; printf "\\n[%s] __NQ_FINISHED__ 退出状态:%s\\n" "$(date \'+%F %T\')" "$?"; } | tee ' + q(logVal);
         var tgToken = tgTokenInput.value.trim();
         var tgChat = tgChatInput.value.trim();
         if (tgToken && tgChat) {
-          cmd = startCmd + '\n\n' + buildWatcher(session, log);
-          note = '启动后台测评，并在结束后把"结果链接 + 机器公网 IP"推送到 Telegram。Token 与用户 ID 为明文，请勿外传生成的命令。';
+          cmd = buildWatcher(log) + '\n' + wrapped;
+          note = '前台实时显示测评过程，结束后把"结果链接 + 机器公网 IP"推送到 Telegram。Token 与用户 ID 为明文，请勿外传生成的命令。';
         } else if (tgToken || tgChat) {
-          cmd = startCmd;
+          cmd = wrapped;
           note = 'Token 与用户 ID 必须同时填写才启用 Telegram 通知（当前未启用）。';
         } else {
-          cmd = startCmd;
-          note = '启动后台测评。四个参数必须按顺序同时提供；默认值为 -v -y -y -y。';
+          cmd = wrapped;
+          note = '前台实时运行测评并写入日志。四个答案按顺序自动填入：' + state.hq + ' / ' + state.iq + ' / ' + state.nq + ' / ' + state.bt + '。';
         }
-      } else {
-        cmd = prefix + ' ' + state.mode;
-        var notes = {
-          attach: '重新进入测评的 tmux 会话查看实时输出（也可以直接输入 look）。',
-          status: '查看当前 tmux 会话的运行状态。',
-          stop: '停止测评并关闭 tmux 会话。'
-        };
-        note = notes[state.mode];
+      } else if (state.mode === 'watch') {
+        cmd = 'tail -f ' + q(logVal);
+        note = '在另一个终端实时查看测评日志（Ctrl-C 退出查看，不影响测评进程）。';
+      } else if (state.mode === 'result') {
+        cmd = 'sed -r \'s/\\x1B\\[[0-9;]*[mK]//g\' ' + q(logVal) + ' 2>/dev/null | grep -F "nodequality.com/r/" | tail -n 1';
+        note = '测评结束后，从日志里提取结果链接这一行。';
       }
       cmdText.textContent = cmd;
       hint.textContent = note;
@@ -388,7 +380,7 @@
       });
     });
 
-    [urlInput, sessionInput, logInput, tgTokenInput, tgChatInput].forEach(function (el) {
+    [urlInput, logInput, tgTokenInput, tgChatInput].forEach(function (el) {
       el.addEventListener('input', build);
     });
 
