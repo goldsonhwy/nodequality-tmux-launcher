@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="NodeQuality 测评命令生成器：勾选测试项，一键生成启动脚本命令。">
+<title>NodeQuality 测评命令生成器</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg-soft: #161b22;
+    --bg-card: #161b22;
+    --border: #30363d;
+    --border-soft: #21262d;
+    --text: #e6edf3;
+    --text-dim: #8b949e;
+    --accent: #58a6ff;
+    --accent-soft: rgba(88, 166, 255, 0.12);
+    --green: #3fb950;
+    --green-soft: rgba(63, 185, 80, 0.12);
+    --red: #f85149;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 940px; margin: 0 auto; padding: 40px 20px 80px; }
+  header { text-align: center; margin-bottom: 36px; }
+  header h1 {
+    font-size: 28px; margin: 0 0 8px; font-weight: 700;
+    background: linear-gradient(90deg, #58a6ff, #3fb950);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  header p { color: var(--text-dim); margin: 0; font-size: 14px; }
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px 24px;
+    margin-bottom: 20px;
+  }
+  .card h2 {
+    font-size: 15px; margin: 0 0 16px; font-weight: 600;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card h2 .num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 22px; height: 22px; border-radius: 50%;
+    background: var(--accent-soft); color: var(--accent); font-size: 12px;
+  }
+  /* tabs */
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tab {
+    flex: 1 1 auto; min-width: 120px; cursor: pointer; user-select: none;
+    background: var(--bg-soft); border: 1px solid var(--border);
+    color: var(--text-dim); border-radius: 8px; padding: 10px 8px;
+    text-align: center; font-size: 13px; transition: all .15s;
+  }
+  .tab:hover { border-color: var(--accent); color: var(--text); }
+  .tab.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  /* option rows */
+  .row {
+    display: flex; align-items: flex-start; gap: 16px;
+    padding: 14px 0; border-bottom: 1px solid var(--border-soft);
+  }
+  .row:last-child { border-bottom: none; }
+  .row-info { flex: 0 0 180px; }
+  .row-info .name { font-weight: 600; font-size: 14px; }
+  .row-info .desc { color: var(--text-dim); font-size: 12px; margin-top: 2px; }
+  .opts { display: flex; gap: 8px; flex-wrap: wrap; flex: 1; }
+  .opt { position: relative; }
+  .opt input { position: absolute; opacity: 0; pointer-events: none; }
+  .opt label {
+    display: block; cursor: pointer; user-select: none;
+    background: var(--bg-soft); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 14px; font-size: 13px;
+    transition: all .15s; white-space: nowrap;
+  }
+  .opt label:hover { border-color: var(--accent); }
+  .opt input:checked + label {
+    background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600;
+  }
+  .opt input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* advanced */
+  details summary {
+    cursor: pointer; color: var(--text-dim); font-size: 13px; padding: 4px 0;
+    list-style: none; user-select: none;
+  }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::before { content: "▸ "; }
+  details[open] summary::before { content: "▾ "; }
+  details .fields { padding-top: 14px; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12px; color: var(--text-dim); margin-bottom: 5px; }
+  .field input {
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    color: var(--text); border-radius: 8px; padding: 9px 12px;
+    font-family: var(--mono); font-size: 12px;
+  }
+  .field input:focus { outline: none; border-color: var(--accent); }
+  /* output */
+  .out-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .out-head h2 { margin-bottom: 0; }
+  .copy-btn {
+    cursor: pointer; background: var(--green); color: #fff; border: none;
+    border-radius: 8px; padding: 8px 18px; font-size: 13px; font-weight: 600;
+    transition: opacity .15s;
+  }
+  .copy-btn:hover { opacity: .85; }
+  .copy-btn.done { background: var(--accent); }
+  .cmd {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 16px; margin-top: 14px; font-family: var(--mono); font-size: 13px;
+    line-height: 1.7; word-break: break-all; white-space: pre-wrap;
+    color: #a5d6ff;
+  }
+  .cmd .prompt { color: var(--green); user-select: none; }
+  .hint { color: var(--text-dim); font-size: 12px; margin-top: 10px; }
+  .note {
+    background: var(--bg-soft); border-left: 3px solid var(--accent);
+    border-radius: 6px; padding: 12px 14px; font-size: 13px; color: var(--text-dim);
+  }
+  .note.warn { border-left-color: #d29922; background: rgba(210,153,34,.08); }
+  .tg-guide { color: var(--text-dim); font-size: 12px; margin-top: 4px; }
+  .tg-guide code { font-family: var(--mono); color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border-soft); }
+  th { color: var(--text-dim); font-weight: 600; }
+  td:first-child { font-family: var(--mono); color: var(--accent); white-space: nowrap; }
+  footer { text-align: center; color: var(--text-dim); font-size: 12px; margin-top: 32px; }
+  @media (max-width: 700px) {
+    .row { flex-direction: column; gap: 10px; }
+    .row-info { flex: none; }
+    header h1 { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>NodeQuality 测评命令生成器</h1>
+    <p>勾选你需要的测试项，自动生成一键启动命令 · 复制到服务器即可运行</p>
+  </header>
+
+  <div class="card">
+    <h2><span class="num">1</span>选择操作</h2>
+    <div class="tabs" id="tabs">
+      <div class="tab active" data-mode="start">启动测评</div>
+      <div class="tab" data-mode="attach">查看进度</div>
+      <div class="tab" data-mode="status">运行状态</div>
+      <div class="tab" data-mode="stop">停止测评</div>
+    </div>
+  </div>
+
+  <div class="card" id="testsCard">
+    <h2><span class="num">2</span>勾选测试项（仅启动测评时需要）</h2>
+
+    <div class="row">
+      <div class="row-info"><div class="name">硬件质量</div><div class="desc">HardwareQuality</div></div>
+      <div class="opts" data-group="hq">
+        <div class="opt"><input type="radio" name="hq" id="hq-v" value="-v"><label for="hq-v">深度测试 -v</label></div>
+        <div class="opt"><input type="radio" name="hq" id="hq-f" value="-f"><label for="hq-f">快速测试 -f</label></div>
+        <div class="opt"><input type="radio" name="hq" id="hq-y" value="-y"><label for="hq-y">普通测试 -y</label></div>
+        <div class="opt"><input type="radio" name="hq" id="hq-n" value="-n"><label for="hq-n">不测试 -n</label></div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="row-info"><div class="name">IP 质量</div><div class="desc">IPQuality</div></div>
+      <div class="opts" data-group="iq">
+        <div class="opt"><input type="radio" name="iq" id="iq-y" value="-y"><label for="iq-y">测试 -y</label></div>
+        <div class="opt"><input type="radio" name="iq" id="iq-n" value="-n"><label for="iq-n">不测试 -n</label></div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="row-info"><div class="name">网络质量</div><div class="desc">NetQuality</div></div>
+      <div class="opts" data-group="nq">
+        <div class="opt"><input type="radio" name="nq" id="nq-y" value="-y"><label for="nq-y">测试 -y</label></div>
+        <div class="opt"><input type="radio" name="nq" id="nq-l" value="-l"><label for="nq-l">低流量 -l</label></div>
+        <div class="opt"><input type="radio" name="nq" id="nq-n" value="-n"><label for="nq-n">不测试 -n</label></div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="row-info"><div class="name">回程路由追踪</div><div class="desc">Backtrace</div></div>
+      <div class="opts" data-group="bt">
+        <div class="opt"><input type="radio" name="bt" id="bt-y" value="-y"><label for="bt-y">测试 -y</label></div>
+        <div class="opt"><input type="radio" name="bt" id="bt-n" value="-n"><label for="bt-n">不测试 -n</label></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">3</span>高级选项（可选）</h2>
+    <details>
+      <summary>自定义会话名称、测评脚本地址与日志路径</summary>
+      <div class="fields">
+        <div class="field">
+          <label for="session">tmux 会话名称（默认 nodequality，多开测评时改这里）</label>
+          <input type="text" id="session" placeholder="nodequality" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="baseUrl">一键启动脚本地址（通常不用改）</label>
+          <input type="text" id="baseUrl" value="https://raw.githubusercontent.com/goldsonhwy/nodequality-tmux-launcher/main/nodequality-tmux.sh" spellcheck="false">
+        </div>
+        <div class="field">
+          <label for="logFile">日志路径（留空则使用默认）</label>
+          <input type="text" id="logFile" placeholder="~/nodequality-nodequality.log" spellcheck="false">
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <div class="card" id="tgCard">
+    <h2><span class="num">4</span>Telegram 结果通知（可选）</h2>
+    <div class="field">
+      <label for="tgToken">机器人 Token（从 @BotFather 获取，格式如 123456:ABC-xxx）</label>
+      <input type="text" id="tgToken" placeholder="留空则不启用通知" autocomplete="off" spellcheck="false">
+      <div class="tg-guide">建议用专用测试机器人；Token 会明文出现在命令中，请勿使用主账号机器人。</div>
+    </div>
+    <div class="field">
+      <label for="tgChat">接收用户 ID（chat_id，从 @userinfobot 获取）</label>
+      <input type="text" id="tgChat" placeholder="纯数字，如 123456789" autocomplete="off" spellcheck="false">
+      <div class="tg-guide">私聊时填用户的数字 ID；需先给机器人发过一条消息，机器人才能推送给你。</div>
+    </div>
+    <div class="note warn" style="margin-top:12px">
+      仅在"启动测评"时生效：命令会在后台等待测评结束，自动把日志最后 30 行推送到 Telegram。Token 与用户 ID 必须同时填写才启用。
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="out-head">
+      <h2><span class="num">5</span>生成的命令</h2>
+      <button class="copy-btn" id="copyBtn">复制命令</button>
+    </div>
+    <div class="cmd"><span class="prompt">$ </span><span id="cmdText"></span></div>
+    <div class="hint" id="hint"></div>
+  </div>
+
+  <div class="card">
+    <h2>使用说明</h2>
+    <div class="note">
+      在 Debian / Ubuntu 服务器上粘贴运行即可，脚本会自动安装 curl 和 tmux。测评在后台 tmux 会话中运行，断开 SSH 也不会中断。重新连接后输入 <code>look</code> 查看进度；在 tmux 中按 <code>Ctrl-b</code> 再按 <code>d</code> 可退出查看但不停止测评。
+    </div>
+    <table>
+      <thead><tr><th>参数</th><th>含义</th><th>可选值</th></tr></thead>
+      <tbody>
+        <tr><td>第 1 个</td><td>硬件质量测试</td><td>-v 深度 / -f 快速 / -y 普通 / -n 不测</td></tr>
+        <tr><td>第 2 个</td><td>IP 质量测试</td><td>-y 测试 / -n 不测</td></tr>
+        <tr><td>第 3 个</td><td>网络质量测试</td><td>-y 测试 / -l 低流量 / -n 不测</td></tr>
+        <tr><td>第 4 个</td><td>回程路由追踪</td><td>-y 测试 / -n 不测</td></tr>
+      </tbody>
+    </table>
+    <div class="note" style="margin-top:14px">
+      <strong>Telegram 通知获取方式：</strong>① 在 Telegram 搜索 <code>@BotFather</code>，发送 <code>/newbot</code> 按提示创建机器人，拿到 Token；② 搜索 <code>@userinfobot</code>，它回复的数字就是你自己的 chat_id；③ 先给新机器人随便发一条消息（否则机器人无法主动推送给你）；④ 只填 Token 或只填 ID 不会启用通知，两者都填才生效。
+    </div>
+  </div>
+
+  <footer>
+    NodeQuality 测评一键启动脚本 · 项目源码：<a href="https://github.com/goldsonhwy/nodequality-tmux-launcher" target="_blank" rel="noopener">github.com/goldsonhwy/nodequality-tmux-launcher</a>
+  </footer>
+</div>
+
+<script>
+  (function () {
+    var state = { mode: 'start', hq: '-v', iq: '-y', nq: '-y', bt: '-y' };
+    var DEFAULTS = { hq: '-v', iq: '-y', nq: '-y', bt: '-y' };
+
+    var cmdText = document.getElementById('cmdText');
+    var hint = document.getElementById('hint');
+    var copyBtn = document.getElementById('copyBtn');
+    var testsCard = document.getElementById('testsCard');
+
+    // initial radios
+    Object.keys(DEFAULTS).forEach(function (g) {
+      var el = document.querySelector('input[name="' + g + '"][value="' + DEFAULTS[g] + '"]');
+      if (el) el.checked = true;
+    });
+
+    var urlInput = document.getElementById('baseUrl');
+    var sessionInput = document.getElementById('session');
+    var logInput = document.getElementById('logFile');
+    var tgTokenInput = document.getElementById('tgToken');
+    var tgChatInput = document.getElementById('tgChat');
+    var tgCard = document.getElementById('tgCard');
+
+    function q(s) { return s.replace(/'/g, "'\\''"); }
+    function dq(s) { return s.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/`/g, '\\`'); }
+    function sq(s) { return "'" + s.replace(/'/g, "'\\''") + "'"; }
+
+    function buildWatcher(session, customLog) {
+      var logVal;
+      if (customLog) {
+        var l = customLog;
+        if (l.indexOf('~/') === 0) l = '$HOME/' + l.slice(2);
+        logVal = l;
+      } else {
+        logVal = '$HOME/nodequality-' + (session || 'nodequality') + '.log';
+      }
+      var token = dq(tgTokenInput.value.trim());
+      var chat = dq(tgChatInput.value.trim());
+      var api = 'https://api.telegram.org/bot' + token + '/sendMessage';
+      var lines = [
+        'LOG="' + dq(logVal) + '"',
+        'for i in $(seq 1 720); do grep -q "测评结束" "$LOG" 2>/dev/null && break; sleep 30; done',
+        'tail -n 30 "$LOG" 2>/dev/null | sed -r \'s/\\x1B\\[[0-9;]*[mK]//g\' | curl -sS -X POST "' + api + '" --data-urlencode "chat_id=' + chat + '" --data-urlencode "text@-" >/dev/null 2>&1',
+        'exit 0'
+      ];
+      return 'nohup bash -c ' + sq(lines.join('; ')) + ' >/dev/null 2>&1 &';
+    }
+
+    function build() {
+      var url = urlInput.value.trim() || 'https://raw.githubusercontent.com/goldsonhwy/nodequality-tmux-launcher/main/nodequality-tmux.sh';
+      var prefix = 'bash <(curl -fsSL ' + q(url) + ')';
+
+      var env = [];
+      var session = sessionInput.value.trim();
+      var log = logInput.value.trim();
+      if (session) env.push('NODEQUALITY_TMUX_SESSION=' + q(session));
+      if (log) env.push('NODEQUALITY_LOG_FILE=' + q(log));
+      if (env.length) prefix = env.join(' ') + ' ' + prefix;
+
+      var cmd, note;
+      if (state.mode === 'start') {
+        var startCmd = prefix + ' ' + state.hq + ' ' + state.iq + ' ' + state.nq + ' ' + state.bt;
+        var tgToken = tgTokenInput.value.trim();
+        var tgChat = tgChatInput.value.trim();
+        if (tgToken && tgChat) {
+          cmd = startCmd + '\n\n' + buildWatcher(session, log);
+          note = '启动后台测评，并在结束后把日志最后 30 行推送到 Telegram。Token 与用户 ID 为明文，请勿外传生成的命令。';
+        } else if (tgToken || tgChat) {
+          cmd = startCmd;
+          note = 'Token 与用户 ID 必须同时填写才启用 Telegram 通知（当前未启用）。';
+        } else {
+          cmd = startCmd;
+          note = '启动后台测评。四个参数必须按顺序同时提供；默认值为 -v -y -y -y。';
+        }
+      } else {
+        cmd = prefix + ' ' + state.mode;
+        var notes = {
+          attach: '重新进入测评的 tmux 会话查看实时输出（也可以直接输入 look）。',
+          status: '查看当前 tmux 会话的运行状态。',
+          stop: '停止测评并关闭 tmux 会话。'
+        };
+        note = notes[state.mode];
+      }
+      cmdText.textContent = cmd;
+      hint.textContent = note;
+      copyBtn.classList.remove('done');
+      copyBtn.textContent = '复制命令';
+    }
+
+    function render() {
+      var isStart = (state.mode === 'start');
+      testsCard.style.display = isStart ? '' : 'none';
+      tgCard.style.display = isStart ? '' : 'none';
+      build();
+    }
+
+    document.querySelectorAll('#tabs .tab').forEach(function (tab) {
+      tab.addEventListener('click', function () {
+        document.querySelectorAll('#tabs .tab').forEach(function (t) { t.classList.remove('active'); });
+        tab.classList.add('active');
+        state.mode = tab.getAttribute('data-mode');
+        render();
+      });
+    });
+
+    ['hq', 'iq', 'nq', 'bt'].forEach(function (g) {
+      document.querySelectorAll('input[name="' + g + '"]').forEach(function (input) {
+        input.addEventListener('change', function () {
+          if (input.checked) { state[g] = input.value; build(); }
+        });
+      });
+    });
+
+    [urlInput, sessionInput, logInput, tgTokenInput, tgChatInput].forEach(function (el) {
+      el.addEventListener('input', build);
+    });
+
+    copyBtn.addEventListener('click', function () {
+      var text = cmdText.textContent;
+      function done() {
+        copyBtn.classList.add('done');
+        copyBtn.textContent = '已复制 ✓';
+        setTimeout(function () { copyBtn.classList.remove('done'); copyBtn.textContent = '复制命令'; }, 1800);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, fallback);
+      } else { fallback(); }
+      function fallback() {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) { alert('复制失败，请手动选中命令复制'); }
+        document.body.removeChild(ta);
+      }
+    });
+
+    render();
+  })();
+</script>
+</body>
+</html>
