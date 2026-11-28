@@ -234,7 +234,7 @@
       <div class="tg-guide">私聊时填用户的数字 ID；需先给机器人发过一条消息，机器人才能推送给你。</div>
     </div>
     <div class="note warn" style="margin-top:12px">
-      仅在"启动测评"时生效：命令会在后台等待测评结束，自动把日志最后 30 行推送到 Telegram。Token 与用户 ID 必须同时填写才启用。
+      仅在"启动测评"时生效：命令会在后台等待测评结束，自动把结果链接（如 nodequality.com/r/xxx）和测试机器的公网 IP 推送到 Telegram。Token 与用户 ID 必须同时填写才启用。
     </div>
   </div>
 
@@ -310,10 +310,14 @@
       var token = dq(tgTokenInput.value.trim());
       var chat = dq(tgChatInput.value.trim());
       var api = 'https://api.telegram.org/bot' + token + '/sendMessage';
+      // 提取结果行：先去掉 ANSI 颜色码，再抓含 nodequality.com/r/ 的那一行（取最后一次出现）
       var lines = [
         'LOG="' + dq(logVal) + '"',
         'for i in $(seq 1 720); do grep -q "测评结束" "$LOG" 2>/dev/null && break; sleep 30; done',
-        'tail -n 30 "$LOG" 2>/dev/null | sed -r \'s/\\x1B\\[[0-9;]*[mK]//g\' | curl -sS -X POST "' + api + '" --data-urlencode "chat_id=' + chat + '" --data-urlencode "text@-" >/dev/null 2>&1',
+        'IP=$(curl -sS --max-time 6 https://api.ipify.org 2>/dev/null || curl -sS --max-time 6 https://ifconfig.me 2>/dev/null || echo 未知)',
+        'RESULT=$(sed -r \'s/\\x1B\\[[0-9;]*[mK]//g\' "$LOG" 2>/dev/null | grep -F "nodequality.com/r/" | tail -n 1)',
+        'if [ -n "$RESULT" ]; then printf -v MSG "测评机器 IP：%s\\n%s" "$IP" "$RESULT"; else printf -v MSG "测评机器 IP：%s\\n未找到结果链接，请查看日志 %s" "$IP" "$LOG"; fi',
+        'printf "%s" "$MSG" | curl -sS -X POST "' + api + '" --data-urlencode "chat_id=' + chat + '" --data-urlencode "text@-" >/dev/null 2>&1',
         'exit 0'
       ];
       return 'nohup bash -c ' + sq(lines.join('; ')) + ' >/dev/null 2>&1 &';
@@ -337,7 +341,7 @@
         var tgChat = tgChatInput.value.trim();
         if (tgToken && tgChat) {
           cmd = startCmd + '\n\n' + buildWatcher(session, log);
-          note = '启动后台测评，并在结束后把日志最后 30 行推送到 Telegram。Token 与用户 ID 为明文，请勿外传生成的命令。';
+          note = '启动后台测评，并在结束后把"结果链接 + 机器公网 IP"推送到 Telegram。Token 与用户 ID 为明文，请勿外传生成的命令。';
         } else if (tgToken || tgChat) {
           cmd = startCmd;
           note = 'Token 与用户 ID 必须同时填写才启用 Telegram 通知（当前未启用）。';
