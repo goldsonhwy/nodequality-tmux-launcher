@@ -356,16 +356,15 @@
       var token = dq(tgTokenInput.value.trim());
       var chat = dq(tgChatInput.value.trim());
       var api = 'https://api.telegram.org/bot' + token + '/sendMessage';
-      // 用关键词「测试完成，点击查看你的结果链接」定位那一整行，该行后面的就是结果链接。
-      // grep -a 强制文本模式：日志含 zip 压缩产生的二进制字节时，grep 默认只报 "Binary file matches" 而不输出匹配行。
-      // 从关键词行里 grep -oE 抓纯 URL，不依赖 sed 的 \x1B（部分系统 sed 不支持）。
+      // 直接用「提取结果链接」标签页里实测能出结果的那条命令：
+      // 先 sed 去掉 ANSI 颜色码，再 grep -F "nodequality.com/r/" 取最后一行。
+      // 不依赖中文关键词是否被颜色码隔开，按 URL 特征定位，稳。
+      // sed -r 需 GNU sed（测评机是 Linux，支持）；\x1B 在 JS 里写成 \\x1B 才能原样传给 sed。
       var lines = [
         'LOG="' + dq(logVal) + '"',
         'for i in $(seq 1 720); do grep -aq "__NQ_FINISHED__" "$LOG" 2>/dev/null && break; sleep 30; done',
         'IP=$(curl -sS --max-time 6 https://api.ipify.org 2>/dev/null || curl -sS --max-time 6 https://ifconfig.me 2>/dev/null || echo 未知)',
-        'LINE=$(grep -aF "测试完成，点击查看你的结果链接" "$LOG" 2>/dev/null | tail -n 1)',
-        'URL=$(printf "%s" "$LINE" | grep -oE \'https://[^[:space:]]+\' | tail -n 1)',
-        'if [ -n "$URL" ]; then RESULT="测试完成，点击查看你的结果链接： $URL"; elif [ -n "$LINE" ]; then RESULT=$(printf "%s" "$LINE" | tr -d \'\\000-\\037\' | sed -E \'s/\\[[0-9;]*m//g\'); else RESULT=""; fi',
+        'RESULT=$(sed -r \'s/\\x1B\\[[0-9;]*[mK]//g\' "$LOG" 2>/dev/null | grep -aF "nodequality.com/r/" | tail -n 1)',
         'if [ -n "$RESULT" ]; then printf -v MSG "测评机器 IP：%s\\n%s" "$IP" "$RESULT"; else printf -v MSG "测评机器 IP：%s\\n未找到结果链接，请查看日志 %s" "$IP" "$LOG"; fi',
         'printf "%s" "$MSG" | curl -sS -X POST "' + api + '" --data-urlencode "chat_id=' + chat + '" --data-urlencode "text@-" >/dev/null 2>&1',
         'exit 0'
@@ -418,7 +417,7 @@
         cmd = 'tail -f ' + q(logVal);
         note = '在另一个终端实时查看测评日志（Ctrl-C 退出查看，不影响测评进程）。';
       } else if (state.mode === 'result') {
-        cmd = 'sed -r \'s/\\x1B\\[[0-9;]*[mK]//g\' ' + q(logVal) + ' 2>/dev/null | grep -F "nodequality.com/r/" | tail -n 1';
+        cmd = 'sed -r \'s/\\x1B\\[[0-9;]*[mK]//g\' ' + q(logVal) + ' 2>/dev/null | grep -aF "nodequality.com/r/" | tail -n 1';
         note = '测评结束后，从日志里提取结果链接这一行。';
       }
       // 启动测评时，把 tmux 安装检测放在命令最前面；其它模式（重连/查看）不需要
