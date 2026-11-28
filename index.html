@@ -90,6 +90,34 @@
     background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600;
   }
   .opt input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* display toggle */
+  .runmode-row {
+    margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-soft);
+  }
+  .switch-line {
+    display: flex; align-items: center; gap: 12px;
+    cursor: pointer; user-select: none;
+  }
+  .switch { display: inline-flex; flex: 0 0 auto; }
+  .switch input { position: absolute; opacity: 0; pointer-events: none; }
+  .slider {
+    display: inline-block; width: 42px; height: 23px; border-radius: 12px;
+    background: var(--border); position: relative; transition: background .2s;
+  }
+  .slider::after {
+    content: ""; position: absolute; top: 3px; left: 3px;
+    width: 17px; height: 17px; border-radius: 50%;
+    background: #fff; transition: transform .2s;
+  }
+  .switch input:checked + .slider { background: var(--accent); }
+  .switch input:checked + .slider::after { transform: translateX(19px); }
+  .switch input:focus-visible + .slider { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .switch-text .name { display: block; font-size: 13px; font-weight: 600; }
+  .switch-text .desc { display: block; font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+  .mode-badge {
+    display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 10px;
+    font-size: 11px; font-weight: 600; background: var(--accent-soft); color: var(--accent);
+  }
   /* advanced */
   details summary {
     cursor: pointer; color: var(--text-dim); font-size: 13px; padding: 4px 0;
@@ -158,6 +186,15 @@
       <div class="tab" data-mode="attach">重连会话</div>
       <div class="tab" data-mode="watch">实时查看日志</div>
       <div class="tab" data-mode="result">提取结果链接</div>
+    </div>
+    <div class="runmode-row" id="runModeRow">
+      <label class="switch-line" for="liveView">
+        <span class="switch"><input type="checkbox" id="liveView" checked><span class="slider"></span></span>
+        <span class="switch-text">
+          <span class="name">启动后立即显示测评画面 <span class="mode-badge" id="modeBadge">显示</span></span>
+          <span class="desc">开启：进入会话实时看输出（Ctrl-b 再按 d 退出查看）；关闭：后台静默运行，用「重连会话」回来看。<strong>两种模式下 SSH 断开都不会中断测评。</strong></span>
+        </span>
+      </label>
     </div>
   </div>
 
@@ -230,7 +267,7 @@
       <div class="tg-guide">私聊时填用户的数字 ID；需先给机器人发过一条消息，机器人才能推送给你。</div>
     </div>
     <div class="note warn" style="margin-top:12px">
-      仅在"启动测评"时生效：命令会在前台实时显示测评过程，结束后自动把结果链接（如 nodequality.com/r/xxx）和测试机器的公网 IP 推送到 Telegram。Token 与用户 ID 必须同时填写才启用。
+      仅在"启动测评"时生效：无论显示还是静默模式，测评结束后都会自动把结果链接（如 nodequality.com/r/xxx）和测试机器的公网 IP 推送到 Telegram。Token 与用户 ID 必须同时填写才启用。
     </div>
   </div>
 
@@ -246,7 +283,13 @@
   <div class="card">
     <h2>使用说明</h2>
     <div class="note">
-      在 Debian / Ubuntu 服务器上粘贴运行即可。生成的命令会在 <code>tmux</code> 会话中运行 NodeQuality 官方脚本并自动填入勾选的答案，<strong>测评过程实时显示在屏幕上，SSH 断开也不会中断</strong>。按 <code>Ctrl-b</code> 再按 <code>d</code> 可暂时退出查看（测评继续）；重连服务器后用「重连会话」命令回到现场。输出同时写入日志供通知使用。
+      在 Debian / Ubuntu 服务器上粘贴运行即可。生成的命令会在 <code>tmux</code> 会话中运行 NodeQuality 官方脚本并自动填入勾选的答案，<strong>两种模式下 SSH 断开都不会中断测评</strong>。
+    </div>
+    <div class="note" style="margin-top:12px">
+      <strong>顶部开关 — 启动后立即显示测评画面：</strong><br>
+      · <strong>开启（默认）</strong>：命令用 <code>tmux new-session -A</code>，启动后你直接在会话里看实时输出；按 <code>Ctrl-b</code> 再按 <code>d</code> 退出查看，测评继续在后台跑。<br>
+      · <strong>关闭</strong>：命令用 <code>tmux new-session -d</code>，测评在后台静默运行、终端不被占用；想看画面时用「重连会话」命令进入。<br>
+      输出始终写入日志，供「实时查看日志」「提取结果链接」和 Telegram 通知使用。
     </div>
     <table>
       <thead><tr><th>测试项</th><th>含义</th><th>可选值</th></tr></thead>
@@ -288,6 +331,9 @@
     var tgTokenInput = document.getElementById('tgToken');
     var tgChatInput = document.getElementById('tgChat');
     var tgCard = document.getElementById('tgCard');
+    var liveViewInput = document.getElementById('liveView');
+    var modeBadge = document.getElementById('modeBadge');
+    var runModeRow = document.getElementById('runModeRow');
 
     function resolveLog(customLog) {
       if (customLog) {
@@ -333,20 +379,30 @@
         var runBody = 'printf "' + answers + '" | bash <(curl -fsSL ' + q(url) + ')';
         // 会话内脚本：实时输出 + tee 落日志 + 写结束标记供机器人识别
         var inner = '{ ' + runBody + ' 2>&1; printf "\\n[%s] __NQ_FINISHED__ 退出状态:%s\\n" "$(date "+%F %T")" "$?"; } | tee ' + q(logVal);
-        // 用 tmux 运行：创建并立即进入会话 -> 既能实时看输出，SSH 断开也不中断
-        // -A：会话已存在则直接 attach，避免重复启动
-        var wrapped = 'tmux new-session -A -s nodequality ' + sq('bash -c ' + sq(inner));
+        var sessionCmd = 'bash -c ' + sq(inner);
+        // 两种模式都在 tmux 会话里跑，SSH 断开都不中断；区别只是启动后是否立即进入会话
+        var live = liveViewInput.checked;
+        var wrapped, modeNote;
+        if (live) {
+          // -A：会话已存在则直接 attach，避免重复启动；创建后立即进入，实时可见
+          wrapped = 'tmux new-session -A -s nodequality ' + sq(sessionCmd);
+          modeNote = '启动后立即进入会话实时显示测评';
+        } else {
+          // -d：后台静默创建；先检查会话是否存在，避免重复启动
+          wrapped = 'tmux has-session -t nodequality 2>/dev/null || tmux new-session -d -s nodequality ' + sq(sessionCmd);
+          modeNote = '后台静默运行测评（要查看时用「重连会话」回到现场）';
+        }
         var tgToken = tgTokenInput.value.trim();
         var tgChat = tgChatInput.value.trim();
         if (tgToken && tgChat) {
           cmd = buildWatcher(log) + '\n' + wrapped;
-          note = '在 tmux 里前台实时显示测评，SSH 断开也不中断；结束后把"结果链接 + 机器公网 IP"推送到 Telegram。用「重连会话」可回到现场（Ctrl-b 再按 d 退出查看）。Token 与用户 ID 为明文，请勿外传生成的命令。';
+          note = modeNote + '，SSH 断开也不中断；结束后把"结果链接 + 机器公网 IP"推送到 Telegram。Token 与用户 ID 为明文，请勿外传生成的命令。';
         } else if (tgToken || tgChat) {
           cmd = wrapped;
           note = 'Token 与用户 ID 必须同时填写才启用 Telegram 通知（当前未启用）。';
         } else {
           cmd = wrapped;
-          note = '在 tmux 里实时运行测评，SSH 断开也不中断；输出同时写入日志。答案顺序：' + state.hq + ' / ' + state.iq + ' / ' + state.nq + ' / ' + state.bt + '。按 Ctrl-b 再按 d 可退出查看但不中断测评。';
+          note = modeNote + '，SSH 断开也不中断；输出同时写入日志。答案顺序：' + state.hq + ' / ' + state.iq + ' / ' + state.nq + ' / ' + state.bt + '。';
         }
       } else if (state.mode === 'attach') {
         cmd = 'tmux attach -t nodequality';
@@ -368,6 +424,8 @@
       var isStart = (state.mode === 'start');
       testsCard.style.display = isStart ? '' : 'none';
       tgCard.style.display = isStart ? '' : 'none';
+      runModeRow.style.display = isStart ? '' : 'none';
+      modeBadge.textContent = liveViewInput.checked ? '显示' : '静默';
       build();
     }
 
@@ -390,6 +448,11 @@
 
     [urlInput, logInput, tgTokenInput, tgChatInput].forEach(function (el) {
       el.addEventListener('input', build);
+    });
+
+    liveViewInput.addEventListener('change', function () {
+      modeBadge.textContent = liveViewInput.checked ? '显示' : '静默';
+      build();
     });
 
     copyBtn.addEventListener('click', function () {
