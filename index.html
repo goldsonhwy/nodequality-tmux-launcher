@@ -155,6 +155,7 @@
     <h2><span class="num">1</span>选择操作</h2>
     <div class="tabs" id="tabs">
       <div class="tab active" data-mode="start">启动测评</div>
+      <div class="tab" data-mode="attach">重连会话</div>
       <div class="tab" data-mode="watch">实时查看日志</div>
       <div class="tab" data-mode="result">提取结果链接</div>
     </div>
@@ -245,7 +246,7 @@
   <div class="card">
     <h2>使用说明</h2>
     <div class="note">
-      在 Debian / Ubuntu 服务器上粘贴运行即可。生成的命令会直接运行 NodeQuality 官方交互脚本，并自动填入上面勾选的答案，<strong>测评过程会实时显示在屏幕上</strong>；输出同时写入日志供通知使用。测评时间较长，建议放在 <code>tmux</code> / <code>screen</code> 里运行以避免 SSH 断开中断。
+      在 Debian / Ubuntu 服务器上粘贴运行即可。生成的命令会在 <code>tmux</code> 会话中运行 NodeQuality 官方脚本并自动填入勾选的答案，<strong>测评过程实时显示在屏幕上，SSH 断开也不会中断</strong>。按 <code>Ctrl-b</code> 再按 <code>d</code> 可暂时退出查看（测评继续）；重连服务器后用「重连会话」命令回到现场。输出同时写入日志供通知使用。
     </div>
     <table>
       <thead><tr><th>测试项</th><th>含义</th><th>可选值</th></tr></thead>
@@ -326,23 +327,30 @@
       var cmd, note;
 
       if (state.mode === 'start') {
-        // 答案按脚本 read 的顺序逐行喂入：单字母 y/f/v/n/l，直接回车用默认值
+        // 答案按脚本 read 的顺序逐行喂入：单字母 y/f/v/n/l
         var answers = state.hq + '\\n' + state.iq + '\\n' + state.nq + '\\n' + state.bt + '\\n';
-        var runBody = 'printf \'' + answers + '\' | bash <(curl -fsSL ' + q(url) + ')';
-        // 前台运行 + tee 实时落日志 + 末尾写结束标记，供机器人监视器识别
-        var wrapped = '{ ' + runBody + ' 2>&1; printf "\\n[%s] __NQ_FINISHED__ 退出状态:%s\\n" "$(date \'+%F %T\')" "$?"; } | tee ' + q(logVal);
+        // 内层统一用双引号，避免两层 sq 嵌套产生大量 '\'' 转义，命令更可读
+        var runBody = 'printf "' + answers + '" | bash <(curl -fsSL ' + q(url) + ')';
+        // 会话内脚本：实时输出 + tee 落日志 + 写结束标记供机器人识别
+        var inner = '{ ' + runBody + ' 2>&1; printf "\\n[%s] __NQ_FINISHED__ 退出状态:%s\\n" "$(date "+%F %T")" "$?"; } | tee ' + q(logVal);
+        // 用 tmux 运行：创建并立即进入会话 -> 既能实时看输出，SSH 断开也不中断
+        // -A：会话已存在则直接 attach，避免重复启动
+        var wrapped = 'tmux new-session -A -s nodequality ' + sq('bash -c ' + sq(inner));
         var tgToken = tgTokenInput.value.trim();
         var tgChat = tgChatInput.value.trim();
         if (tgToken && tgChat) {
           cmd = buildWatcher(log) + '\n' + wrapped;
-          note = '前台实时显示测评过程，结束后把"结果链接 + 机器公网 IP"推送到 Telegram。Token 与用户 ID 为明文，请勿外传生成的命令。';
+          note = '在 tmux 里前台实时显示测评，SSH 断开也不中断；结束后把"结果链接 + 机器公网 IP"推送到 Telegram。用「重连会话」可回到现场（Ctrl-b 再按 d 退出查看）。Token 与用户 ID 为明文，请勿外传生成的命令。';
         } else if (tgToken || tgChat) {
           cmd = wrapped;
           note = 'Token 与用户 ID 必须同时填写才启用 Telegram 通知（当前未启用）。';
         } else {
           cmd = wrapped;
-          note = '前台实时运行测评并写入日志。四个答案按顺序自动填入：' + state.hq + ' / ' + state.iq + ' / ' + state.nq + ' / ' + state.bt + '。';
+          note = '在 tmux 里实时运行测评，SSH 断开也不中断；输出同时写入日志。答案顺序：' + state.hq + ' / ' + state.iq + ' / ' + state.nq + ' / ' + state.bt + '。按 Ctrl-b 再按 d 可退出查看但不中断测评。';
         }
+      } else if (state.mode === 'attach') {
+        cmd = 'tmux attach -t nodequality';
+        note = 'SSH 重连后，用这条命令回到测评现场实时查看。若提示 no session，说明测评已结束或会话被关闭。';
       } else if (state.mode === 'watch') {
         cmd = 'tail -f ' + q(logVal);
         note = '在另一个终端实时查看测评日志（Ctrl-C 退出查看，不影响测评进程）。';
