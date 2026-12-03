@@ -269,6 +269,9 @@
     <div class="note warn" style="margin-top:12px">
       仅在"启动测评"时生效：无论显示还是静默模式，测评结束后都会自动把结果链接（如 nodequality.com/r/xxx）和测试机器的公网 IP 推送到 Telegram。Token 与用户 ID 必须同时填写才启用。
     </div>
+    <div class="note" id="restoreNote" style="display:none;margin-top:10px;border-left-color:var(--green);background:var(--green-soft)">
+      已自动恢复上次保存的填写内容。内容仅存于本浏览器（localStorage），不会上传到任何服务器。
+    </div>
   </div>
 
   <div class="card">
@@ -461,6 +464,39 @@
     [urlInput, logInput, tgTokenInput, tgChatInput].forEach(function (el) {
       el.addEventListener('input', build);
     });
+
+    // 持久化：刷新页面后自动恢复 Token / 用户 ID 等填写内容（仅存本机浏览器）
+    var STORE_KEY = 'nq-launcher-prefs';
+    var stored = {};
+    try { stored = JSON.parse(window.localStorage.getItem(STORE_KEY) || '{}'); } catch (e) { stored = {}; }
+    [
+      [urlInput, 'baseUrl'],
+      [logInput, 'logFile'],
+      [tgTokenInput, 'tgToken'],
+      [tgChatInput, 'tgChat']
+    ].forEach(function (pair) {
+      if (stored[pair[1]] !== undefined) pair[0].value = stored[pair[1]];
+    });
+
+    function persist() {
+      try {
+        window.localStorage.setItem(STORE_KEY, JSON.stringify({
+          baseUrl: urlInput.value,
+          logFile: logInput.value,
+          tgToken: tgTokenInput.value,
+          tgChat: tgChatInput.value
+        }));
+      } catch (e) { /* 隐私模式等无法存储时静默忽略 */ }
+    }
+
+    [urlInput, logInput, tgTokenInput, tgChatInput].forEach(function (el) {
+      el.addEventListener('change', persist);
+    });
+
+    var restoreNote = document.getElementById('restoreNote');
+    if ([urlInput, logInput, tgTokenInput, tgChatInput].some(function (el) { return el.value !== ''; })) {
+      restoreNote.style.display = '';
+    }
 
     liveViewInput.addEventListener('change', function () {
       modeBadge.textContent = liveViewInput.checked ? '显示' : '静默';
